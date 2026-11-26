@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { posix as posixPath, resolve } from "node:path";
 import { promisify } from "node:util";
 import { defaultProjectPath } from "./globalSettingsStore.js";
-import { CapturedReleaseSnapshot, CheckoutBindMountInspection, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileEntry, ContainerFileListing, ContainerInventory, ContainerLogs, ContainerRecord, DeploymentStrategy, DockerNetworkInventory, DockerTopology, GlobalSettings, ProjectEnvironmentSecret, ProjectReleaseSnapshot, ProjectSettings, RegistryLoginCheck, RuntimeActionResult, RuntimeLogs, RuntimeServiceAction, RuntimeServiceStatus, RuntimeStatus, ServerCapabilities, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigBackupFile, TraefikConfigValidation, TraefikConfigValidationCheck, TraefikContainerInventory, TraefikDefaultsPayload, TraefikDiagnosticCheck, TraefikDiagnostics, TraefikDiagnosticStatus } from "./types.js";
+import { CapturedReleaseSnapshot, CheckoutBindMountInspection, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileEntry, ContainerFileListing, ContainerImageDetails, ContainerImageLayer, ContainerInventory, ContainerLogs, ContainerRecord, DeploymentStrategy, DockerNetworkInventory, DockerTopology, GlobalSettings, ProjectEnvironmentSecret, ProjectReleaseSnapshot, ProjectSettings, RegistryLoginCheck, RuntimeActionResult, RuntimeLogs, RuntimeServiceAction, RuntimeServiceStatus, RuntimeStatus, ServerCapabilities, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigBackupFile, TraefikConfigValidation, TraefikConfigValidationCheck, TraefikContainerInventory, TraefikDefaultsPayload, TraefikDiagnosticCheck, TraefikDiagnostics, TraefikDiagnosticStatus } from "./types.js";
 import { renderTraefikOverrideScript } from "./traefik.js";
 import { renderEnvFileVolume, renderPersistedEnvFileRewriteScript, renderPersistedSecretFileRewriteScript, renderPersistedStorageGuardScript, renderPersistedStorageRewriteScript, renderProjectRootEnvFileScript, renderTempBuildContextRewriteScript } from "./workerScripts.js";
 import { logger } from "./logger.js";
@@ -3629,6 +3629,59 @@ export async function readContainerEnvironment(containerId: string): Promise<Con
     }).filter((entry) => entry.name).sort((left, right) => left.name.localeCompare(right.name));
 }
 
+/** Reads the selected container's local image size and Docker history layers. */
+export async function readContainerImage(containerId: string): Promise<ContainerImageDetails> {
+    const container = await inspectDockerContainer(containerId);
+    const imageId = container.Image || container.Config?.Image;
+    if (!imageId) throw new Error("The container does not reference an image.");
+
+    const [imageOutput, historyOutput] = await Promise.all([
+        runDockerBinary(["image", "inspect", "--format", "{{json .}}", imageId], 8 * 1024 * 1024),
+        runDockerBinary(["image", "history", "--no-trunc", "--format", "{{json .}}", imageId], 8 * 1024 * 1024)
+    ]);
+    const image = JSON.parse(imageOutput.toString("utf8")) as {
+        Id?: string;
+        Created?: string;
+        Size?: number;
+        RepoTags?: string[];
+        RootFS?: { Layers?: string[] };
+    };
+    if (typeof image.Size !== "number" || !Number.isFinite(image.Size)) {
+        throw new Error("Docker did not return the image size.");
+    }
+
+    const layers: ContainerImageLayer[] = historyOutput.toString("utf8")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as {
+            ID?: string;
+            CreatedAt?: string;
+            CreatedSince?: string;
+            CreatedBy?: string;
+            Size?: string;
+            Comment?: string;
+        })
+        .map((layer) => ({
+            id: layer.ID || "<missing>",
+            createdAt: layer.CreatedAt || "",
+            createdSince: layer.CreatedSince || "",
+            createdBy: layer.CreatedBy || "",
+            size: layer.Size || "0B",
+            ...(layer.Comment ? { comment: layer.Comment } : {})
+        }));
+
+    return {
+        image: container.Config?.Image || image.RepoTags?.find((tag) => tag !== "<none>:<none>") || image.Id || imageId,
+        imageId: image.Id || imageId,
+        createdAt: image.Created || "",
+        sizeBytes: image.Size,
+        layerDigests: image.RootFS?.Layers ?? [],
+        layers,
+        checkedAt: new Date().toISOString()
+    };
+}
+
 /** Lists one directory inside a container using a shallow in-container read. */
 export async function browseContainerFiles(containerId: string, requestedPath: string): Promise<ContainerFileListing> {
     const container = await inspectDockerContainer(containerId);
@@ -4007,6 +4060,7 @@ type DockerServicePorts = Array<{ Protocol?: string; TargetPort?: number; Publis
 
 interface DockerInspectContainer {
     Id?: string;
+    Image?: string;
     Name?: string;
     Created?: string;
     RestartCount?: number;

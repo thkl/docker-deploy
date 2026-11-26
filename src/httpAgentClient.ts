@@ -5,7 +5,7 @@ import { CheckoutCleanupResult } from "./checkoutCleanup.js";
 import { ImportedCompose } from "./composeImport.js";
 import { DeploymentHooks, RuntimeLogHooks, RuntimeLogStream } from "./deploy.js";
 import { ControllerKeyState } from "./keyStore.js";
-import { ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerInventory, ContainerLogs, GlobalSettings, ProjectReleaseSnapshot, ProjectSettings, RuntimeServiceAction, ServerRecord, TraefikDefaultsPayload } from "./types.js";
+import { ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerImageDetails, ContainerInventory, ContainerLogs, GlobalSettings, ProjectReleaseSnapshot, ProjectSettings, RuntimeServiceAction, ServerRecord, TraefikDefaultsPayload } from "./types.js";
 
 /**
  * Controller-side client for a remote Deploy agent.
@@ -305,6 +305,14 @@ export class HttpAgentClient implements AgentClient {
     async containerEnvironment(containerId: string): Promise<ContainerEnvironmentVariable[]> {
         const accepted = await this.postJob<{ result: ContainerEnvironmentVariable[] }>({
             jobType: "containerEnvironment",
+            payload: { containerId } satisfies ContainerIdJobPayload
+        });
+        return accepted.result;
+    }
+
+    async containerImage(containerId: string): Promise<ContainerImageDetails> {
+        const accepted = await this.postJob<{ result: ContainerImageDetails }>({
+            jobType: "containerImage",
             payload: { containerId } satisfies ContainerIdJobPayload
         });
         return accepted.result;

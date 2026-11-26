@@ -399,6 +399,11 @@ export class AgentRuntime {
             return { result: await this.localAgent.containerEnvironment(payload.containerId) };
         }
 
+        if (request.jobType === "containerImage") {
+            const payload = request.payload as ContainerIdJobPayload;
+            return { result: await this.localAgent.containerImage(payload.containerId) };
+        }
+
         if (request.jobType === "browseContainerFiles") {
             const payload = request.payload as BrowseContainerFilesJobPayload;
             return { result: await this.localAgent.browseContainerFiles(payload.containerId, payload.path) };

@@ -2,7 +2,7 @@ import { CheckoutCleanupResult, removeCheckoutPath } from "./checkoutCleanup.js"
 import { inspectCompose } from "./composeInspection.js";
 import { validateCompose } from "./composeValidation.js";
 import { importProjectCompose, ImportedCompose } from "./composeImport.js";
-import { applyTraefikDefaults, backupTraefikConfig, browseContainerFiles, cancelProjectDeploymentWorkers, captureProjectReleaseSnapshot, deleteCheckoutPath, detectTraefik, diagnoseProjectTraefik, dispatchBuildWorker, dispatchReleaseRollbackWorker, followContainerLogs, followContainerStats, followRuntimeLogs, inspectCheckoutBindMounts, inspectContainers, inspectDockerTopology, inspectProjectStatus, readContainerEnvironment, readContainerFilePreview, readContainerLogs, readRuntimeLogs, runContainerAction, runRuntimeServiceAction, streamRuntimeServiceAction, testRegistryLogin, validateTraefikConfig, DeploymentHooks, RuntimeLogHooks, stopProjectContainers } from "./deploy.js";
+import { applyTraefikDefaults, backupTraefikConfig, browseContainerFiles, cancelProjectDeploymentWorkers, captureProjectReleaseSnapshot, deleteCheckoutPath, detectTraefik, diagnoseProjectTraefik, dispatchBuildWorker, dispatchReleaseRollbackWorker, followContainerLogs, followContainerStats, followRuntimeLogs, inspectCheckoutBindMounts, inspectContainers, inspectDockerTopology, inspectProjectStatus, readContainerEnvironment, readContainerImage, readContainerFilePreview, readContainerLogs, readRuntimeLogs, runContainerAction, runRuntimeServiceAction, streamRuntimeServiceAction, testRegistryLogin, validateTraefikConfig, DeploymentHooks, RuntimeLogHooks, stopProjectContainers } from "./deploy.js";
 import { browseDockerHostPath } from "./pathBrowser.js";
 import { ContainerAction, GlobalSettings, ProjectReleaseSnapshot, ProjectSettings, RuntimeServiceAction, TraefikDefaultsPayload } from "./types.js";
 import { AgentClient } from "./agentTypes.js";
@@ -186,6 +186,10 @@ export class LocalAgent implements AgentClient {
 
     containerEnvironment(containerId: string) {
         return readContainerEnvironment(containerId);
+    }
+
+    containerImage(containerId: string) {
+        return readContainerImage(containerId);
     }
 
     browseContainerFiles(containerId: string, path: string) {

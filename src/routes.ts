@@ -570,6 +570,20 @@ function registerContainerRoutes(app: Express, dependencies: Pick<RouteDependenc
         }
     });
 
+    app.get("/api/containers/:serverId/:containerId/image", async (req: Request, res: Response) => {
+        try {
+            const serverId = Array.isArray(req.params.serverId) ? req.params.serverId[0] : req.params.serverId;
+            const containerId = Array.isArray(req.params.containerId) ? req.params.containerId[0] : req.params.containerId;
+            if (!serverStore.get(serverId)) {
+                res.status(404).json({ error: "Server does not exist." });
+                return;
+            }
+            res.json(await agentManager.getClient(serverId).containerImage(containerId));
+        } catch (error) {
+            res.status(400).json({ error: error instanceof Error ? error.message : "Could not inspect the container image." });
+        }
+    });
+
     app.get("/api/containers/:serverId/:containerId/files", async (req: Request, res: Response) => {
         try {
             const serverId = Array.isArray(req.params.serverId) ? req.params.serverId[0] : req.params.serverId;

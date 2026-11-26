@@ -686,6 +686,25 @@ export interface ContainerEnvironmentVariable {
   value: string;
 }
 
+export interface ContainerImageLayer {
+  id: string;
+  createdAt: string;
+  createdSince: string;
+  createdBy: string;
+  size: string;
+  comment?: string;
+}
+
+export interface ContainerImageDetails {
+  image: string;
+  imageId: string;
+  createdAt: string;
+  sizeBytes: number;
+  layerDigests: string[];
+  layers: ContainerImageLayer[];
+  checkedAt: string;
+}
+
 export interface ContainerFileEntry {
   name: string;
   path: string;

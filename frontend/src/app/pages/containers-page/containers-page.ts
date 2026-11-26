@@ -1,7 +1,7 @@
 import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ContainerAction, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileEntry, ContainerFileListing, ContainerFleetInventory, ContainerRecord, ContainerStatsSample, ProjectSummary } from '../../models/project';
+import { ContainerAction, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileEntry, ContainerFileListing, ContainerFleetInventory, ContainerImageDetails, ContainerRecord, ContainerStatsSample, ProjectSummary } from '../../models/project';
 import { ContainerLogStreamService, ContainerLogStreamEvent } from '../../services/container-log-stream';
 import { ContainerStatsStreamEvent, ContainerStatsStreamService } from '../../services/container-stats-stream';
 import { ProjectApi } from '../../services/project-api';
@@ -83,12 +83,16 @@ export class ContainersPage implements OnInit, OnDestroy {
   protected readonly logOutput = signal('');
   protected readonly logState = signal<'connecting' | 'live' | 'closed' | 'error'>('closed');
   protected readonly logError = signal('');
-  protected readonly inspectorTab = signal<'logs' | 'environment' | 'files'>('logs');
+  protected readonly inspectorTab = signal<'logs' | 'environment' | 'files' | 'image'>('logs');
   protected readonly environment = signal<ContainerEnvironmentVariable[]>([]);
   protected readonly environmentLoaded = signal(false);
   protected readonly environmentLoading = signal(false);
   protected readonly environmentError = signal('');
   protected readonly showEnvironmentValues = signal(false);
+  protected readonly containerImage = signal<ContainerImageDetails | null>(null);
+  protected readonly containerImageLoaded = signal(false);
+  protected readonly containerImageLoading = signal(false);
+  protected readonly containerImageError = signal('');
   protected readonly containerFiles = signal<ContainerFileListing | null>(null);
   protected readonly containerFilePath = signal('/');
   protected readonly containerFilesLoading = signal(false);
@@ -228,12 +232,14 @@ export class ContainersPage implements OnInit, OnDestroy {
     this.resetContainerInspectorData();
   }
 
-  protected selectInspectorTab(tab: 'logs' | 'environment' | 'files') {
+  protected selectInspectorTab(tab: 'logs' | 'environment' | 'files' | 'image') {
     this.inspectorTab.set(tab);
     const container = this.selectedContainer();
     if (!container) return;
     if (tab === 'environment' && !this.environmentLoaded() && !this.environmentLoading()) {
       this.loadContainerEnvironment(container);
+    } else if (tab === 'image' && !this.containerImageLoaded() && !this.containerImageLoading()) {
+      this.loadContainerImage(container);
     } else if (tab === 'files' && !this.containerFiles() && !this.containerFilesLoading()) {
       this.browseContainerPath('/');
     } else if (tab === 'logs' && this.logState() === 'closed') {
@@ -267,6 +273,13 @@ export class ContainersPage implements OnInit, OnDestroy {
         this.containerFilesLoading.set(false);
       },
     });
+  }
+
+  protected refreshContainerImage() {
+    const container = this.selectedContainer();
+    if (!container || this.containerImageLoading()) return;
+    this.containerImageLoaded.set(false);
+    this.loadContainerImage(container);
   }
 
   protected selectContainerFile(entry: ContainerFileEntry) {
@@ -374,7 +387,13 @@ export class ContainersPage implements OnInit, OnDestroy {
   protected fileSizeLabel(size: number) {
     if (size < 1024) return `${size} B`;
     if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size < 1024 * 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size < 1024 * 1024 * 1024 * 1024) return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+    return `${(size / (1024 * 1024 * 1024 * 1024)).toFixed(1)} TB`;
+  }
+
+  protected imageLayerLabel(id: string) {
+    return id === '<missing>' ? 'Build metadata' : id;
   }
 
   protected isSecretEnvironmentName(name: string) {
@@ -500,12 +519,36 @@ export class ContainersPage implements OnInit, OnDestroy {
     });
   }
 
+  private loadContainerImage(container: ContainerRow) {
+    const selectedKey = this.keyFor(container);
+    this.containerImageLoading.set(true);
+    this.containerImageError.set('');
+    this.api.getContainerImage(container.serverId, container.id).subscribe({
+      next: (image) => {
+        if (this.selectedContainerKey() !== selectedKey) return;
+        this.containerImage.set(image);
+        this.containerImageLoaded.set(true);
+        this.containerImageLoading.set(false);
+      },
+      error: (error) => {
+        if (this.selectedContainerKey() !== selectedKey) return;
+        this.containerImageError.set(error?.error?.error || 'Could not inspect the container image.');
+        this.containerImageLoaded.set(true);
+        this.containerImageLoading.set(false);
+      },
+    });
+  }
+
   private resetContainerInspectorData() {
     this.environment.set([]);
     this.environmentLoaded.set(false);
     this.environmentLoading.set(false);
     this.environmentError.set('');
     this.showEnvironmentValues.set(false);
+    this.containerImage.set(null);
+    this.containerImageLoaded.set(false);
+    this.containerImageLoading.set(false);
+    this.containerImageError.set('');
     this.containerFiles.set(null);
     this.containerFilePath.set('/');
     this.containerFilesLoading.set(false);

@@ -1,9 +1,9 @@
 import { CheckoutCleanupResult } from "./checkoutCleanup.js";
 import { ImportedCompose } from "./composeImport.js";
 import { DeploymentHooks, RuntimeLogHooks, RuntimeLogStream } from "./deploy.js";
-import { CapturedReleaseSnapshot, CheckoutBindMountInspection, ComposeInspection, ComposeValidation, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerInventory, ContainerLogs, DockerTopology, GlobalSettings, PathBrowseResult, ProjectReleaseSnapshot, ProjectSettings, RegistryLoginCheck, RuntimeActionResult, RuntimeLogs, RuntimeServiceAction, RuntimeStatus, ServerCapabilities, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigValidation, TraefikDefaultsPayload, TraefikDiagnostics } from "./types.js";
+import { CapturedReleaseSnapshot, CheckoutBindMountInspection, ComposeInspection, ComposeValidation, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerImageDetails, ContainerInventory, ContainerLogs, DockerTopology, GlobalSettings, PathBrowseResult, ProjectReleaseSnapshot, ProjectSettings, RegistryLoginCheck, RuntimeActionResult, RuntimeLogs, RuntimeServiceAction, RuntimeStatus, ServerCapabilities, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigValidation, TraefikDefaultsPayload, TraefikDiagnostics } from "./types.js";
 
-export type AgentJobType = "deploy" | "findDeploymentJob" | "deployReleaseSnapshot" | "cancelProjectDeploymentWorkers" | "captureReleaseSnapshot" | "importCompose" | "inspectCompose" | "validateCompose" | "stop" | "deleteCheckout" | "inspectCheckoutBindMounts" | "inspectDocker" | "testRegistry" | "browsePath" | "detectTraefik" | "backupTraefik" | "validateTraefik" | "applyTraefikDefaults" | "diagnoseTraefik" | "inspectStatus" | "runtimeLogs" | "runtimeLogsFollow" | "inspectContainers" | "containerLogs" | "containerLogsFollow" | "containerStatsFollow" | "containerEnvironment" | "browseContainerFiles" | "readContainerFile" | "containerAction" | "runtimeAction" | "runtimeActionFollow";
+export type AgentJobType = "deploy" | "findDeploymentJob" | "deployReleaseSnapshot" | "cancelProjectDeploymentWorkers" | "captureReleaseSnapshot" | "importCompose" | "inspectCompose" | "validateCompose" | "stop" | "deleteCheckout" | "inspectCheckoutBindMounts" | "inspectDocker" | "testRegistry" | "browsePath" | "detectTraefik" | "backupTraefik" | "validateTraefik" | "applyTraefikDefaults" | "diagnoseTraefik" | "inspectStatus" | "runtimeLogs" | "runtimeLogsFollow" | "inspectContainers" | "containerLogs" | "containerLogsFollow" | "containerStatsFollow" | "containerEnvironment" | "containerImage" | "browseContainerFiles" | "readContainerFile" | "containerAction" | "runtimeAction" | "runtimeActionFollow";
 
 export interface DeployJobPayload {
     projectName: string;
@@ -141,6 +141,7 @@ export interface AgentClient {
     containerLogs(containerId: string, tail: number): Promise<ContainerLogs>;
     followContainerLogs(containerId: string, tail: number, hooks?: RuntimeLogHooks): Promise<RuntimeLogStream>;
     containerEnvironment(containerId: string): Promise<ContainerEnvironmentVariable[]>;
+    containerImage(containerId: string): Promise<ContainerImageDetails>;
     browseContainerFiles(containerId: string, path: string): Promise<ContainerFileListing>;
     readContainerFile(containerId: string, path: string): Promise<ContainerFileContent>;
     containerAction(containerId: string, action: ContainerAction): Promise<ContainerActionResult>;

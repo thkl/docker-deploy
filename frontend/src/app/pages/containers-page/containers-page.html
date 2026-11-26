@@ -240,6 +240,7 @@
           <button type="button" role="tab" [attr.aria-selected]="inspectorTab() === 'logs'" [class.active]="inspectorTab() === 'logs'" (click)="selectInspectorTab('logs')">Logs</button>
           <button type="button" role="tab" [attr.aria-selected]="inspectorTab() === 'environment'" [class.active]="inspectorTab() === 'environment'" (click)="selectInspectorTab('environment')">Environment</button>
           <button type="button" role="tab" [attr.aria-selected]="inspectorTab() === 'files'" [class.active]="inspectorTab() === 'files'" (click)="selectInspectorTab('files')">Files</button>
+          <button type="button" role="tab" [attr.aria-selected]="inspectorTab() === 'image'" [class.active]="inspectorTab() === 'image'" (click)="selectInspectorTab('image')">Image</button>
         </nav>
         @if (containerActionError()) {
           <p class="inspector-notice error">{{ containerActionError() }}</p>
@@ -290,6 +291,70 @@
               </div>
             } @else {
               <div class="inspector-empty">This container has no environment variables.</div>
+            }
+          </section>
+        } @else if (inspectorTab() === 'image') {
+          <section class="inspector-tab-content image-content" aria-label="Container image details">
+            <div class="image-toolbar">
+              <div>
+                <span>Image details</span>
+                <small>Read from the Docker host running this container</small>
+              </div>
+              <button type="button" class="secondary compact" (click)="refreshContainerImage()" [disabled]="containerImageLoading()">
+                {{ containerImageLoading() ? 'Loading…' : 'Refresh' }}
+              </button>
+            </div>
+            @if (containerImageLoading()) {
+              <div class="inspector-empty">Loading image size and layer history…</div>
+            } @else if (containerImageError()) {
+              <div class="image-error-state">
+                <p class="inspector-error">{{ containerImageError() }}</p>
+                <button type="button" class="secondary compact" (click)="refreshContainerImage()">Try again</button>
+              </div>
+            } @else if (containerImage(); as image) {
+              <div class="image-summary">
+                <div><span>Image size</span><strong>{{ fileSizeLabel(image.sizeBytes) }}</strong></div>
+                <div><span>Filesystem layers</span><strong>{{ image.layerDigests.length }}</strong></div>
+                <div><span>History entries</span><strong>{{ image.layers.length }}</strong></div>
+              </div>
+              <div class="image-identity">
+                <span>Image ID</span>
+                <code [title]="image.imageId">{{ image.imageId }}</code>
+                <span>Created {{ formatDate(image.createdAt) }}</span>
+              </div>
+              <div class="image-layer-heading">
+                <strong>Layer history</strong>
+                <span>Newest first · per-layer size</span>
+              </div>
+              <div class="image-layer-list">
+                @for (layer of image.layers; track $index) {
+                  <article class="image-layer-row">
+                    <div class="image-layer-meta">
+                      <code [title]="layer.id">{{ imageLayerLabel(layer.id) }}</code>
+                      <span>{{ layer.size }}</span>
+                    </div>
+                    <p [title]="layer.createdBy">{{ layer.createdBy || 'Image metadata' }}</p>
+                    @if (layer.comment) {
+                      <small>{{ layer.comment }}</small>
+                    }
+                    <small>{{ layer.createdSince || formatDate(layer.createdAt) }}</small>
+                  </article>
+                } @empty {
+                  <div class="inspector-empty">Docker returned no layer history for this image.</div>
+                }
+              </div>
+              <details class="image-digests">
+                <summary>Show filesystem layer digests</summary>
+                <div>
+                  @for (digest of image.layerDigests; track $index) {
+                    <code>{{ digest }}</code>
+                  } @empty {
+                    <small>No filesystem layer digests reported.</small>
+                  }
+                </div>
+              </details>
+            } @else {
+              <div class="inspector-empty">Open Image to inspect this container’s image.</div>
             }
           </section>
         } @else {

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ComposeInspection, ComposeValidation, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerFleetInventory, ContainerLogs, CreatedProjectMcpToken, DeleteProjectPayload, DeleteProjectResult, DeploymentRecord, GlobalSettings, NotificationDeliveryRecord, PathBrowseResult, ProjectInfisicalSettings, ProjectMcpTokenStatus, ProjectPayload, ProjectPreflightResult, ProjectReleaseSnapshot, ProjectSummary, RuntimeActionResult, RuntimeLogs, RuntimeOperationRecord, RuntimeServiceAction, RuntimeStatus, ServerCapabilities, ServerPayload, ServerRecord, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigValidation, TraefikDefaultsPayload, TraefikDiagnostics, TraefikImpactPreview, VaultSecret, VaultSecretPayload, WebhookEventRecord } from '../models/project';
+import { ComposeInspection, ComposeValidation, ContainerAction, ContainerActionResult, ContainerEnvironmentVariable, ContainerFileContent, ContainerFileListing, ContainerFleetInventory, ContainerImageDetails, ContainerLogs, CreatedProjectMcpToken, DeleteProjectPayload, DeleteProjectResult, DeploymentRecord, GlobalSettings, NotificationDeliveryRecord, PathBrowseResult, ProjectInfisicalSettings, ProjectMcpTokenStatus, ProjectPayload, ProjectPreflightResult, ProjectReleaseSnapshot, ProjectSummary, RuntimeActionResult, RuntimeLogs, RuntimeOperationRecord, RuntimeServiceAction, RuntimeStatus, ServerCapabilities, ServerPayload, ServerRecord, TraefikConfigApplyResult, TraefikConfigBackup, TraefikConfigValidation, TraefikDefaultsPayload, TraefikDiagnostics, TraefikImpactPreview, VaultSecret, VaultSecretPayload, WebhookEventRecord } from '../models/project';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectApi {
@@ -107,6 +107,10 @@ export class ProjectApi {
 
   getContainerEnvironment(serverId: string, containerId: string): Observable<ContainerEnvironmentVariable[]> {
     return this.http.get<ContainerEnvironmentVariable[]>(`/api/containers/${encodeURIComponent(serverId)}/${encodeURIComponent(containerId)}/environment`);
+  }
+
+  getContainerImage(serverId: string, containerId: string): Observable<ContainerImageDetails> {
+    return this.http.get<ContainerImageDetails>(`/api/containers/${encodeURIComponent(serverId)}/${encodeURIComponent(containerId)}/image`);
   }
 
   browseContainerFiles(serverId: string, containerId: string, path: string): Observable<ContainerFileListing> {

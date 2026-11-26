@@ -479,6 +479,150 @@ p {
   padding: 0.48rem 0.58rem;
 }
 
+.image-content {
+  gap: 0.55rem;
+}
+
+.image-toolbar,
+.image-layer-heading,
+.image-layer-meta {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.image-toolbar > div {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.image-toolbar > div > span,
+.image-layer-heading strong {
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 620;
+}
+
+.image-toolbar small,
+.image-layer-heading span,
+.image-identity > span,
+.image-summary span {
+  color: var(--muted);
+  font-size: 0.64rem;
+}
+
+.image-summary {
+  display: grid;
+  gap: 0.38rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.image-summary > div {
+  background: var(--button-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.42rem;
+}
+
+.image-summary strong {
+  color: var(--ink);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.image-identity {
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.image-identity code,
+.image-layer-row code,
+.image-digests code {
+  color: var(--accent-strong);
+  font-size: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.image-layer-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 0.45rem;
+}
+
+.image-layer-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.image-layer-row {
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.44rem 0.5rem;
+}
+
+.image-layer-row:last-child {
+  border-bottom: 0;
+}
+
+.image-layer-meta span {
+  color: var(--ink);
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
+}
+
+.image-layer-row p {
+  color: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.64rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.image-layer-row > small {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.image-digests {
+  flex: 0 0 auto;
+  max-height: 7rem;
+  overflow: auto;
+}
+
+.image-digests summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.65rem;
+}
+
+.image-digests > div {
+  display: grid;
+  gap: 0.18rem;
+  padding: 0.38rem 0 0.1rem 0.8rem;
+}
+
+.image-digests > div > small {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.image-error-state {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
 .environment-toolbar,
 .file-browser-toolbar {
   flex: 0 0 auto;
