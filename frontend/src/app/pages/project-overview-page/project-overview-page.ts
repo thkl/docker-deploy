@@ -184,6 +184,7 @@ export class ProjectOverviewPage implements OnInit, OnDestroy {
   private runtimeLogSubscription: Subscription | undefined;
   private runtimeOperationSubscription: Subscription | undefined;
   private activeProjectRef = '';
+  private terminalRefreshKey = '';
   private readonly runtimeStatusSync = effect(() => {
     const status = this.activeProjectRef ? this.store.runtimeStatusFor(this.activeProjectRef) : null;
     if (!status) {
@@ -1102,10 +1103,14 @@ export class ProjectOverviewPage implements OnInit, OnDestroy {
         this.loadingDeployment.set(false);
         this.streamState.set('live');
 
-        if (deployment?.status !== 'running') {
-          this.store.loadProjects();
-          this.loadRuntimeStatus(projectRef);
-          this.loadReleases(projectRef);
+        if (deployment && deployment.status !== 'running') {
+          const refreshKey = `${deployment.id}:${deployment.status}:${deployment.finishedAt ?? ''}`;
+          if (this.terminalRefreshKey !== refreshKey) {
+            this.terminalRefreshKey = refreshKey;
+            this.store.loadProjects();
+            this.loadRuntimeStatus(projectRef);
+            this.loadReleases(projectRef);
+          }
         }
       },
       error: () => {

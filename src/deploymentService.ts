@@ -158,7 +158,9 @@ export class DeploymentService {
                 this.broadcastDeploymentUpdate(projectName);
             },
             onOutput: (stream, chunk) => {
-                this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                if (this.deploymentStore.get(deployment.id)?.status === "running") {
+                    this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                }
                 this.deploymentStore.append(projectName, deployment.id, stream, chunk);
                 this.broadcastDeployment(projectName);
                 this.publishDeployment(projectName, this.deploymentStore.latest(projectName));
@@ -273,7 +275,9 @@ export class DeploymentService {
                 this.broadcastDeploymentUpdate(projectName);
             },
             onOutput: (stream, chunk) => {
-                this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                if (this.deploymentStore.get(deployment.id)?.status === "running") {
+                    this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                }
                 this.deploymentStore.append(projectName, deployment.id, stream, chunk);
                 this.broadcastDeployment(projectName);
                 this.publishDeployment(projectName, this.deploymentStore.latest(projectName));
@@ -364,7 +368,9 @@ export class DeploymentService {
                 this.broadcastDeploymentUpdate(projectName);
             },
             onOutput: (stream, chunk) => {
-                this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                if (this.deploymentStore.get(deployment.id)?.status === "running") {
+                    this.deploymentStore.setPhase(projectName, deployment.id, "running");
+                }
                 this.deploymentStore.append(projectName, deployment.id, stream, chunk);
                 this.broadcastDeployment(projectName);
                 this.publishDeployment(projectName, this.deploymentStore.latest(projectName));
@@ -1031,7 +1037,7 @@ export class DeploymentService {
         const targets = latest.targets?.length ? latest.targets : [latest];
         const globalSettings = this.globalSettingsStore.readSettings();
         for (const target of targets) {
-            if (target.status !== "running" || this.activeDeployments.has(target.id)) {
+            if (target.status !== "running" || this.activeDeployments.has(target.id) || this.scheduledDeploymentTargets.has(target.id)) {
                 continue;
             }
             if (this.reconcileQueuedRegistryReplica(projectName, target, appSettings)) {
@@ -1318,6 +1324,9 @@ export class DeploymentService {
         try {
             await delay(5000);
             if (this.deploymentStore.get(deploymentId)?.status !== "running") {
+                return;
+            }
+            if (this.activeDeployments.has(deploymentId)) {
                 return;
             }
             this.deploymentStore.setPhase(projectName, deploymentId, "reconciling");
