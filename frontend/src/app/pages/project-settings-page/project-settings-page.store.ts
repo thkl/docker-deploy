@@ -20,6 +20,8 @@ export interface ComposeSecretEnvironmentEntry {
   infisicalSecretName: string;
   infisicalSecretPath: string;
   exposure: ProjectEnvironmentSecretExposure;
+  uid: string;
+  gid: string;
 }
 
 export interface ComposeBuilderService {
@@ -186,7 +188,9 @@ export class ProjectSettingsPageStore {
           vaultSecretId: '',
           infisicalSecretName: secretName,
           infisicalSecretPath: infisicalSecretPath || '/',
-          exposure: 'file'
+          exposure: 'file',
+          uid: '',
+          gid: ''
         });
         added += 1;
       }
@@ -361,7 +365,7 @@ export class ProjectSettingsPageStore {
 
       return {
         ...service,
-        secretEnvironment: [...service.secretEnvironment, { key: 'SECRET_KEY', value: 'value', mode: 'docker_secret', source: 'inline', vaultSecretId: '', infisicalSecretName: '', infisicalSecretPath: '', exposure: 'file' }]
+        secretEnvironment: [...service.secretEnvironment, { key: 'SECRET_KEY', value: 'value', mode: 'docker_secret', source: 'inline', vaultSecretId: '', infisicalSecretName: '', infisicalSecretPath: '', exposure: 'file', uid: '', gid: '' }]
       };
     }));
   }
@@ -375,7 +379,7 @@ export class ProjectSettingsPageStore {
       }
 
       const entries = [...service.secretEnvironment];
-      const current = entries[index] ?? { key: '', value: '', mode: 'docker_secret' as const, source: 'inline' as const, vaultSecretId: '', infisicalSecretName: '', infisicalSecretPath: '', exposure: 'file' as const };
+      const current = entries[index] ?? { key: '', value: '', mode: 'docker_secret' as const, source: 'inline' as const, vaultSecretId: '', infisicalSecretName: '', infisicalSecretPath: '', exposure: 'file' as const, uid: '', gid: '' };
       const next = field === 'delivery'
         ? { ...current }
         : { ...current, [field]: target.value };

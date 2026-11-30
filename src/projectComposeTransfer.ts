@@ -22,7 +22,7 @@ interface ProjectComposeMetadata {
     };
     traefik?: TraefikSettings;
     compose: {
-        envSecrets: Array<Pick<ProjectEnvironmentSecret, "service" | "key" | "mode" | "source" | "vaultSecretId" | "infisicalSecretName" | "infisicalSecretPath" | "exposure" | "helperCommand">>;
+        envSecrets: Array<Pick<ProjectEnvironmentSecret, "service" | "key" | "mode" | "source" | "vaultSecretId" | "infisicalSecretName" | "infisicalSecretPath" | "exposure" | "helperCommand" | "uid" | "gid">>;
     };
 }
 
@@ -59,7 +59,9 @@ export function renderProjectComposeExport(input: {
                 ...(secret.infisicalSecretName ? { infisicalSecretName: secret.infisicalSecretName } : {}),
                 ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {}),
                 exposure: secret.mode === "docker_secret" && secret.exposure === "env" ? "env" as const : "file" as const,
-                helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : ""
+                helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : "",
+                ...(secret.uid ? { uid: secret.uid } : {}),
+                ...(secret.gid ? { gid: secret.gid } : {})
             }))
         }
     };
@@ -102,7 +104,9 @@ export function parseProjectComposeImport(content: string): ProjectPayload {
             ...(secret.infisicalSecretName ? { infisicalSecretName: secret.infisicalSecretName } : {}),
             ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {}),
             exposure: secret.mode === "docker_secret" && secret.exposure === "env" ? "env" as const : "file" as const,
-            helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : ""
+            helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : "",
+            ...(secret.uid ? { uid: secret.uid } : {}),
+            ...(secret.gid ? { gid: secret.gid } : {})
         })),
         deploymentStrategy: metadata?.deployment.strategy === "swarm" ? "swarm" : "compose",
         traefikEnabled: Boolean(traefik?.enabled),
@@ -142,7 +146,9 @@ export function parseProjectComposeImport(content: string): ProjectPayload {
                 ...(secret.infisicalSecretName ? { infisicalSecretName: secret.infisicalSecretName } : {}),
                 ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {}),
                 exposure: secret.mode === "docker_secret" && secret.exposure === "env" ? "env" as const : "file" as const,
-                helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : ""
+                helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : "",
+                ...(secret.uid ? { uid: secret.uid } : {}),
+                ...(secret.gid ? { gid: secret.gid } : {})
             }))
         },
         traefik: traefik ?? { enabled: false }

@@ -282,7 +282,9 @@ function parseProjectEnvSecrets(value: string) {
                     ...(secret.infisicalSecretName ? { infisicalSecretName: secret.infisicalSecretName } : {}),
                     ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {}),
                     exposure: secret.mode === "docker_secret" && secret.exposure === "env" ? "env" as const : "file" as const,
-                    helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : ""
+                    helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : "",
+                    ...(secret.uid ? { uid: secret.uid } : {}),
+                    ...(secret.gid ? { gid: secret.gid } : {})
                 };
             })
             .filter((secret) => secret.service && secret.key && (secret.source === "vault" ? secret.vaultSecretId : secret.source === "infisical" ? secret.infisicalSecretName : true));

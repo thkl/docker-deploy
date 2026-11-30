@@ -101,6 +101,8 @@ interface ComposeSecretEnvironmentEntry extends ComposeEnvironmentEntry {
   infisicalSecretName: string;
   infisicalSecretPath: string;
   exposure: ProjectEnvironmentSecretExposure;
+  uid: string;
+  gid: string;
 }
 
 interface ComposeTraefikSettings {
@@ -1712,7 +1714,9 @@ export class ProjectSettingsPage implements OnInit {
           vaultSecretId: secret.vaultSecretId ?? '',
           infisicalSecretName: secret.infisicalSecretName ?? '',
           infisicalSecretPath: secret.infisicalSecretPath || this.settingsState.infisicalForm.controls.secretPath.value.trim() || '/',
-          exposure: secret.mode === 'docker_secret' && secret.exposure === 'env' ? 'env' : 'file'
+          exposure: secret.mode === 'docker_secret' && secret.exposure === 'env' ? 'env' : 'file',
+          uid: secret.uid ?? '',
+          gid: secret.gid ?? ''
         }))
       };
     }));
@@ -2557,6 +2561,8 @@ function collectBuilderEnvSecrets(services: ComposeBuilderRenderableService[], d
         source: secret.source,
         exposure: secret.mode === 'docker_secret' && secret.exposure === 'env' ? 'env' as const : 'file' as const,
         helperCommand: secret.mode === 'docker_secret' && secret.exposure === 'env' ? service.secretHelperCommand.trim() : '',
+        ...(secret.uid.trim() ? { uid: secret.uid.trim() } : {}),
+        ...(secret.gid.trim() ? { gid: secret.gid.trim() } : {}),
         ...(secret.source === 'vault' ? { vaultSecretId: secret.vaultSecretId.trim() } : {}),
         ...(secret.source === 'infisical' ? {
           infisicalSecretName: secret.infisicalSecretName.trim(),

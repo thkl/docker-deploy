@@ -166,6 +166,8 @@ export interface ProjectEnvironmentSecret {
   infisicalSecretPath?: string;
   exposure?: ProjectEnvironmentSecretExposure;
   helperCommand?: string;
+  uid?: string;
+  gid?: string;
 }
 
 export interface ProjectInfisicalSettings {

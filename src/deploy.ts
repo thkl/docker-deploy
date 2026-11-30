@@ -1082,7 +1082,9 @@ function renderSecretComposeOverlayScript(secrets: ProjectEnvironmentSecret[] | 
             value: secret.value ?? "",
             mode: secret.mode === "env" ? "env" as const : "docker_secret" as const,
             exposure: secret.mode === "docker_secret" && secret.exposure === "env" ? "env" as const : "file" as const,
-            helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand?.trim() ?? "" : ""
+            helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand?.trim() ?? "" : "",
+            uid: secret.mode === "docker_secret" && /^\d+$/.test(secret.uid ?? "") && Number(secret.uid) <= 4294967294 ? String(Number(secret.uid)) : "",
+            gid: secret.mode === "docker_secret" && /^\d+$/.test(secret.gid ?? "") && Number(secret.gid) <= 4294967294 ? String(Number(secret.gid)) : ""
         }))
         .filter((secret) => secret.service && secret.key && secret.value);
 
@@ -1167,6 +1169,9 @@ function renderSecretComposeOverlayScript(secrets: ProjectEnvironmentSecret[] | 
                 if (useSwarmSecrets) {
                     lines.push(`      - source: ${yamlKey(dockerSecretName(projectName, secret))}`);
                     lines.push(`        target: ${yamlKey(composeSecretMountTarget(service, secret.key))}`);
+                    if (secret.uid) lines.push(`        uid: ${yamlScalar(secret.uid)}`);
+                    if (secret.gid) lines.push(`        gid: ${yamlScalar(secret.gid)}`);
+                    if (secret.uid || secret.gid) lines.push(`        mode: ${yamlScalar(secret.uid ? "0400" : "0440")}`);
                 } else {
                     lines.push(`      - ${yamlKey(composeSecretMountTarget(service, secret.key))}`);
                 }
@@ -1238,7 +1243,17 @@ function renderSecretComposeOverlayScript(secrets: ProjectEnvironmentSecret[] | 
         const secretName = composeSecretMountTarget(secret.service, secret.key);
         const encodedValue = Buffer.from(secret.value, "utf8").toString("base64");
         lines.push("                printf '%s' " + shellQuote(encodedValue) + " | base64 -d > \"$COMPOSE_WORKSPACE/secrets/" + secretName + "\"");
-        lines.push(`                chmod 600 "$COMPOSE_WORKSPACE/secrets/${secretName}"`);
+        if (secret.uid || secret.gid) {
+            const uid = secret.uid || "0";
+            const gid = secret.gid || "0";
+            lines.push(`                if ! chown ${uid}:${gid} "$COMPOSE_WORKSPACE/secrets/${secretName}"; then`);
+            lines.push(`                    echo ${shellQuote(`--> CRITICAL: Could not set owner ${uid}:${gid} for secret ${secret.service}.${secret.key}.`)}`);
+            lines.push("                    exit 1");
+            lines.push("                fi");
+            lines.push(`                chmod ${secret.gid && !secret.uid ? "440" : "400"} "$COMPOSE_WORKSPACE/secrets/${secretName}"`);
+        } else {
+            lines.push(`                chmod 600 "$COMPOSE_WORKSPACE/secrets/${secretName}"`);
+        }
 
         const projectSecretName = dockerSecretBaseName(projectName, secret);
         const legacyAliasCleanup = renderLegacyProjectSecretAliasCleanup(projectSecretName, secretName, canonicalSecretNames);

@@ -2334,7 +2334,9 @@ function maskEnvSecrets(secrets: ProjectEnvironmentSecret[] | undefined) {
         helperCommand: secret.mode === "docker_secret" && secret.exposure === "env" ? secret.helperCommand ?? "" : "",
         ...(secret.vaultSecretId ? { vaultSecretId: secret.vaultSecretId } : {}),
         ...(secret.infisicalSecretName ? { infisicalSecretName: secret.infisicalSecretName } : {}),
-        ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {})
+        ...(secret.infisicalSecretPath ? { infisicalSecretPath: secret.infisicalSecretPath } : {}),
+        ...(secret.uid !== undefined ? { uid: secret.uid } : {}),
+        ...(secret.gid !== undefined ? { gid: secret.gid } : {})
     }));
 }
 
@@ -2369,6 +2371,12 @@ function normalizeEnvSecrets(payload: ProjectEnvironmentSecret[] | undefined, ex
                     ? candidate.infisicalSecretName === infisicalSecretName && normalizeInfisicalSecretPath(candidate.infisicalSecretPath?.trim() || defaultInfisicalPath) === infisicalSecretPath
                     : candidate.source !== "vault" && candidate.source !== "infisical")
             );
+            const uid = secret.uid === undefined
+                ? existingSecret?.uid
+                : normalizeSecretOwnerId(secret.uid, "UID", service, key);
+            const gid = secret.gid === undefined
+                ? existingSecret?.gid
+                : normalizeSecretOwnerId(secret.gid, "GID", service, key);
             return {
                 service,
                 key,
@@ -2377,11 +2385,22 @@ function normalizeEnvSecrets(payload: ProjectEnvironmentSecret[] | undefined, ex
                 source,
                 exposure,
                 helperCommand,
+                ...(mode === "docker_secret" && uid ? { uid } : {}),
+                ...(mode === "docker_secret" && gid ? { gid } : {}),
                 ...(source === "vault" ? { vaultSecretId } : {}),
                 ...(source === "infisical" ? { infisicalSecretName, infisicalSecretPath } : {})
             };
         })
         .filter((secret) => secret.service && secret.key && (secret.source === "vault" ? secret.vaultSecretId : secret.source === "infisical" ? secret.infisicalSecretName : secret.value));
+}
+
+function normalizeSecretOwnerId(value: unknown, label: "UID" | "GID", service: string, key: string) {
+    const raw = String(value ?? "").trim();
+    if (!raw) return undefined;
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) > 4294967294) {
+        throw new Error(`Secret owner ${label} for ${service}.${key} must be a whole number between 0 and 4294967294.`);
+    }
+    return String(Number(raw));
 }
 
 function normalizeInfisicalSettings(input: Partial<ProjectInfisicalSettings> | undefined, existing?: ProjectInfisicalSettings): ProjectInfisicalSettings | undefined {

@@ -1136,7 +1136,9 @@ function encryptedProjectEnvSecretsJson(secrets: ProjectSettings["envSecrets"] =
                     source: "vault" as const,
                     vaultSecretId: secret.vaultSecretId?.trim() ?? "",
                     exposure,
-                    helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : ""
+                    helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : "",
+                    ...(secret.uid?.trim() ? { uid: secret.uid.trim() } : {}),
+                    ...(secret.gid?.trim() ? { gid: secret.gid.trim() } : {})
                 };
             }
 
@@ -1150,7 +1152,9 @@ function encryptedProjectEnvSecretsJson(secrets: ProjectSettings["envSecrets"] =
                     infisicalSecretName: secret.infisicalSecretName?.trim() ?? "",
                     infisicalSecretPath: secret.infisicalSecretPath?.trim() ?? "",
                     exposure,
-                    helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : ""
+                    helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : "",
+                    ...(secret.uid?.trim() ? { uid: secret.uid.trim() } : {}),
+                    ...(secret.gid?.trim() ? { gid: secret.gid.trim() } : {})
                 };
             }
 
@@ -1161,7 +1165,9 @@ function encryptedProjectEnvSecretsJson(secrets: ProjectSettings["envSecrets"] =
                 mode,
                 source: "inline" as const,
                 exposure,
-                helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : ""
+                helperCommand: exposure === "env" ? secret.helperCommand?.trim() ?? "" : "",
+                ...(secret.uid?.trim() ? { uid: secret.uid.trim() } : {}),
+                ...(secret.gid?.trim() ? { gid: secret.gid.trim() } : {})
             };
         })
         .filter((secret) => secret.service && secret.key && (secret.source === "vault" ? secret.vaultSecretId : secret.source === "infisical" ? secret.infisicalSecretName : secret.value));

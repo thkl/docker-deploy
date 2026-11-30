@@ -963,6 +963,30 @@ fieldset small {
   overflow-wrap: anywhere;
 }
 
+.secret-owner-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(100px, 140px)) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.65rem;
+  padding: 0 0.25rem 0.6rem;
+}
+
+.secret-owner-fields label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.secret-owner-fields input {
+  min-width: 0;
+}
+
+.secret-owner-fields small {
+  color: var(--muted);
+  padding-bottom: 0.35rem;
+}
+
 .secret-helper-options {
   display: grid;
   gap: 0.35rem;
@@ -1309,6 +1333,14 @@ button.secondary:hover {
   .env-row,
   .secret-env-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .secret-owner-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .secret-owner-fields small {
+    grid-column: 1 / -1;
   }
 
 
