@@ -1427,7 +1427,9 @@ export class DeploymentService {
                         mode: secret.mode,
                         source: "inline" as const,
                         exposure: secret.exposure,
-                        helperCommand: secret.helperCommand
+                        helperCommand: secret.helperCommand,
+                        uid: secret.uid,
+                        gid: secret.gid
                     };
                 }
                 if (secret.source !== "vault") {
@@ -1444,7 +1446,9 @@ export class DeploymentService {
                     mode: "docker_secret" as const,
                     source: "inline" as const,
                     exposure: secret.exposure === "env" ? "env" as const : "file" as const,
-                    helperCommand: secret.exposure === "env" ? secret.helperCommand ?? "" : ""
+                    helperCommand: secret.exposure === "env" ? secret.helperCommand ?? "" : "",
+                    uid: secret.uid,
+                    gid: secret.gid
                 };
             })
         };

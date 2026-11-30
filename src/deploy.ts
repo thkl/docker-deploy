@@ -970,10 +970,20 @@ function renderReleaseSnapshotSecretMaterializationScript(appSettings: ProjectSe
         const secretName = composeSecretMountTarget(secret.service, secret.key);
         const projectSecretName = dockerSecretBaseName(projectName, secret);
         const encodedValue = Buffer.from(secret.value ?? "", "utf8").toString("base64");
-        lines.push(
-            `                printf '%s' ${shellQuote(encodedValue)} | base64 -d > \"$COMPOSE_WORKSPACE/secrets/${secretName}\"`,
-            `                chmod 600 \"$COMPOSE_WORKSPACE/secrets/${secretName}\"`
-        );
+        const uid = /^\d+$/.test(secret.uid ?? "") && Number(secret.uid) <= 4294967294 ? String(Number(secret.uid)) : "";
+        const gid = /^\d+$/.test(secret.gid ?? "") && Number(secret.gid) <= 4294967294 ? String(Number(secret.gid)) : "";
+        lines.push(`                printf '%s' ${shellQuote(encodedValue)} | base64 -d > \"$COMPOSE_WORKSPACE/secrets/${secretName}\"`);
+        if (uid || gid) {
+            const ownerUid = uid || "0";
+            const ownerGid = gid || "0";
+            lines.push(`                if ! chown ${ownerUid}:${ownerGid} \"$COMPOSE_WORKSPACE/secrets/${secretName}\"; then`);
+            lines.push(`                    echo ${shellQuote(`--> CRITICAL: Could not set owner ${ownerUid}:${ownerGid} for secret ${secret.service}.${secret.key}.`)}`);
+            lines.push("                    exit 1");
+            lines.push("                fi");
+            lines.push(`                chmod ${gid && !uid ? "440" : "400"} \"$COMPOSE_WORKSPACE/secrets/${secretName}\"`);
+        } else {
+            lines.push(`                chmod 600 \"$COMPOSE_WORKSPACE/secrets/${secretName}\"`);
+        }
         const legacyAliasCleanup = renderLegacyProjectSecretAliasCleanup(projectSecretName, secretName, canonicalNames);
         if (legacyAliasCleanup) {
             lines.push(legacyAliasCleanup);
